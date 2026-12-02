@@ -732,16 +732,6 @@ def login_view(request):
                 messages.success(request, f"Bem-vindo de volta, {usuario.display_name}!")
                 return redirect('home')
             # Caminho normal: gera código de 2FA e redireciona pra verificação.
-            codigo = CodigoVerificacao.gerar(usuario, 'login')
-            try:
-                enviar_codigo_email(usuario, codigo.codigo, 'login')
-            except Exception:
-                messages.error(request, "Não conseguimos enviar o código. Tente novamente.")
-                return render(request, 'login.html')
-            request.session['2fa_usuario_id'] = usuario.id
-            request.session['2fa_lembrar'] = 'remember' in request.POST
-            messages.success(request, "Enviamos um código para o seu e-mail.")
-            return redirect('verificar_login')
     return render(request, 'registration/login.html')
 def verificar_login_view(request):
     usuario_id = request.session.get('2fa_usuario_id')
