@@ -714,24 +714,20 @@ def login_view(request):
             messages.error(request, "Conta não verificada. Finalize o cadastro.")
             return redirect('cadastro')
         else:
-            token = request.COOKIES.get('dispositivo_confiavel')
-            disp = token_dispositivo_valido(token)
-            # Caminho rápido: dispositivo confiável, pula 2FA.
-            if disp and disp.usuario_id == usuario.id:
-                # ← MERGE (login c/ dispositivo confiável): captura antes.
-                carrinho_anonimo = None
-                if request.session.session_key:
-                    carrinho_anonimo = Carrinho.objects.filter(
-                        session_key=request.session.session_key,
-                        status='ativo',
-                    ).first()
-                login(request, usuario)
-                # ← MERGE: migra depois.
-                if carrinho_anonimo:
-                    carrinho_anonimo.migrar_para_usuario(usuario)
-                messages.success(request, f"Bem-vindo de volta, {usuario.display_name}!")
-                return redirect('home')
-            # Caminho normal: gera código de 2FA e redireciona pra verificação.
+            # 2FA desativado temporariamente (sem envio de e-mail via SendGrid)
+            carrinho_anonimo = None
+            if request.session.session_key:
+                carrinho_anonimo = Carrinho.objects.filter(
+                    session_key=request.session.session_key,
+                    status='ativo',
+                ).first()
+            login(request, usuario)
+            if carrinho_anonimo:
+                carrinho_anonimo.migrar_para_usuario(usuario)
+            if 'remember' not in request.POST:
+                request.session.set_expiry(0)
+            messages.success(request, f"Bem-vindo de volta, {usuario.display_name}!")
+            return redirect('home')
     return render(request, 'registration/login.html')
 def verificar_login_view(request):
     usuario_id = request.session.get('2fa_usuario_id')
